@@ -1,0 +1,208 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <DHT.h>
+
+// LCD
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// DHT11
+#define DHTPIN 13
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+// Soil Sensor
+#define SOIL_PIN 34
+
+// Relay
+#define RELAY_PIN 15
+
+// Ultrasonic Sensor
+#define TRIG_PIN 18
+#define ECHO_PIN 5
+
+// Buzzer
+#define BUZZER_PIN 23
+
+// IR Sensor
+#define IR_PIN 4
+
+// LED
+#define LED_PIN 2
+
+// Touch Sensor
+#define TOUCH_PIN 32
+
+// Soil Threshold
+int threshold = 3000;
+
+// Variables
+int soilValue;
+float temperature;
+float humidity;
+float distance;
+
+// Read Soil Moisture
+void readSoilMoisture()
+{
+  soilValue = analogRead(SOIL_PIN);
+
+  Serial.print("Soil Moisture: ");
+  Serial.println(soilValue);
+}
+
+// Read DHT11
+void readDHTSensor()
+{
+  temperature = dht.readTemperature();
+  humidity = dht.readHumidity();
+
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println("%");
+}
+
+// Read Ultrasonic Sensor
+void readUltrasonic()
+{
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  long duration = pulseIn(ECHO_PIN, HIGH);
+  distance = duration * 0.034 / 2;
+  Serial.print("Water Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+}
+// Control Pump
+void controlPump()
+{
+  if (soilValue > threshold){
+    digitalWrite(RELAY_PIN, LOW);
+    Serial.println("Pump ON");
+  }
+  else
+  {
+    digitalWrite(RELAY_PIN, HIGH);
+    Serial.println("Pump OFF");
+  }
+}
+// Control Buzzer
+void controlBuzzer()
+{
+  if (distance >10)
+  {
+    digitalWrite(BUZZER_PIN, HIGH);
+    Serial.println("Buzzer ON");
+  }
+  else
+  {
+    digitalWrite(BUZZER_PIN, LOW);
+    Serial.println("Buzzer OFF");
+  }
+}
+
+// IR Sensor Control
+void controlIR()
+{
+  int irValue = digitalRead(IR_PIN);
+  if (irValue == 0)
+  {
+    digitalWrite(LED_PIN, HIGH);
+    Serial.println("Person Detected");
+  }
+  else
+  {
+    digitalWrite(LED_PIN, LOW);
+  }
+}
+// Display Sensor Readings
+void displayReadings()
+{
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("T:");
+  lcd.print(temperature);
+  lcd.print("C ");
+  lcd.print("H:");
+  lcd.print(humidity);
+  lcd.setCursor(0, 1);
+  lcd.print("W:");
+  lcd.print(distance);
+  lcd.print("cm");
+  lcd.print(" ");
+  lcd.print("S:");
+  lcd.print(soilValue);
+}
+// Animated Eyes
+void displayEyes()
+{
+  lcd.clear();
+  lcd.setCursor(6, 0);
+  lcd.print("o_o");
+  delay(500);
+  lcd.clear();
+  lcd.setCursor(6, 0);
+  lcd.print("^-^");
+  delay(500);
+}
+
+// Setup
+void setup()
+{
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  // Relay
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, HIGH);
+  // Ultrasonic
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  // Buzzer
+  pinMode(BUZZER_PIN, OUTPUT);
+  // IR Sensor
+  pinMode(IR_PIN, INPUT);
+  // LED
+  pinMode(LED_PIN, OUTPUT);
+  // Touch Sensor
+  pinMode(TOUCH_PIN, INPUT);
+  // DHT
+  dht.begin();
+  // LCD
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("System Started");
+  delay(2000);
+}
+// Loop
+void loop()
+{
+  // Read Sensors
+  readSoilMoisture();
+  readDHTSensor();
+  readUltrasonic();
+  // Controls
+  controlPump();
+  controlBuzzer();
+  controlIR();
+  // Touch Sensor
+  int touchValue = digitalRead(TOUCH_PIN);
+  Serial.print("Touch Value: ");
+  Serial.println(touchValue);
+  // If touched -> show readings
+  if (touchValue == HIGH)
+  {
+    displayReadings();
+    delay(1000);
+  }
+  // If not touched -> animated eyes
+  else
+  {
+    displayEyes();
+  }
+}
